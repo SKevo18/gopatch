@@ -49,13 +49,13 @@ Here is an example of a `gopatch` file:
   - in addition mode, this has no effect and is ignored
 - `true`: Indicates overwrite mode:
   - in addition mode, if `true`, the content will overwrite lines in place
-  - in addition mode, if `false`, the content will be inserted after the line at the starting line number
+  - in addition mode, if `false`, the content will be inserted before the line at the starting line number
   - in removal mode, if `true`, the line ranges will be removed and the surrounding lines will collapse
   - in removal mode, if `false`, the line ranges will be replaced with a blank line
 
 All arguments must be present at all times in the correct order, surrounded by spaces, for the tool to recognize them properly. Header Go format: `@ %c %s %d %d %t`.
 
-The lines after the header represent the lines (content) to be added. Content is ignored in removal mode.
+The lines after the header represent the lines (content) to be added. Do not write any content in removal mode, because the tool would then treat the patch as an addition.
 If a content line starts with `\` (backslash), it will be stripped from the output (e. g.: if you want your line to begin with `@`, you can escape it with `\@`). If a line contains only backslash, the tool treats it as `\n` (newline/empty line).
 
 All lines starting with `#` are ignored. If you want to begin your lines with a hashtag, escape it like this: `\#`.
