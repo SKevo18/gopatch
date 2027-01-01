@@ -45,11 +45,6 @@ func (fl *FileLines) WriteFile(path string) error {
 				continue
 			}
 
-			// trim leading backslash
-			if line != "" && line[0] == '\\' {
-				line = line[1:]
-			}
-
 			// append new line, if it's not the last line, or last line of the last packed line
 			if i != flLen-1 || (unpackedLen > 1 && j != unpackedLen-1) {
 				line += newLineChar
@@ -84,7 +79,8 @@ type PatchLine struct {
 	Overwrite bool
 }
 
-func (pl *PatchLine) parseHeader(line string) error {
+// Parses a header and returns its action, which is `+` or `-`.
+func (pl *PatchLine) parseHeader(line string) (rune, error) {
 	var action rune
 
 	// get tokens
@@ -96,9 +92,9 @@ func (pl *PatchLine) parseHeader(line string) error {
 	)
 	if err != nil {
 		if err == io.EOF {
-			return fmt.Errorf("invalid patch header: `%s`", line)
+			return action, fmt.Errorf("invalid patch header: `%s`", line)
 		}
-		return err
+		return action, err
 	}
 
 	// determine action
@@ -108,10 +104,10 @@ func (pl *PatchLine) parseHeader(line string) error {
 	case '-':
 		pl.Content = nil
 	default:
-		return fmt.Errorf("unknown action: %c", action)
+		return action, fmt.Errorf("unknown action: %c", action)
 	}
 
-	return nil
+	return action, nil
 }
 
 func (pl *PatchLine) String() string {

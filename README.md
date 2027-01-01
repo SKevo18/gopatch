@@ -55,7 +55,7 @@ Here is an example of a `gopatch` file:
 
 All arguments must be present at all times in the correct order, surrounded by spaces, for the tool to recognize them properly. Header Go format: `@ %c %s %d %d %t`.
 
-The lines after the header represent the lines (content) to be added. Do not write any content in removal mode, because the tool would then treat the patch as an addition.
+The lines after the header represent the lines (content) to be added. Content is ignored in removal mode.
 If a content line starts with `\` (backslash), it will be stripped from the output (e. g.: if you want your line to begin with `@`, you can escape it with `\@`). If a line contains only backslash, the tool treats it as `\n` (newline/empty line).
 
 All lines starting with `#` are ignored. If you want to begin your lines with a hashtag, escape it like this: `\#`.

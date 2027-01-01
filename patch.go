@@ -24,6 +24,7 @@ func ReadPatchFile(patchFilePath string) ([]PatchLine, error) {
 	scanner := bufio.NewScanner(file)
 
 	var patchLine PatchLine
+	var action rune // of the last header
 	for scanner.Scan() {
 		line := scanner.Text()
 		if len(line) == 0 || line[0] == '#' {
@@ -37,10 +38,10 @@ func ReadPatchFile(patchFilePath string) ([]PatchLine, error) {
 				patchLine = PatchLine{}
 			}
 
-			if err := patchLine.parseHeader(line); err != nil {
+			if action, err = patchLine.parseHeader(line); err != nil {
 				return nil, err
 			}
-		} else {
+		} else if action != '-' { // a removal has no content
 			patchLine.Content = append(patchLine.Content, line)
 		}
 	}
@@ -216,7 +217,13 @@ func (fl *FileLines) applyPatch(patchLine PatchLine) error {
 		patchLine.LineTo = patchLine.LineFrom
 	}
 
-	if len(patchLine.Content) == 0 {
+	// a leading backslash only protects the line in the patch file
+	content := make([]string, len(patchLine.Content))
+	for i, line := range patchLine.Content {
+		content[i] = strings.TrimPrefix(line, `\`)
+	}
+
+	if len(content) == 0 {
 		if patchLine.Overwrite {
 			// hard delete
 			for i := patchLine.LineFrom - 1; i < patchLine.LineTo; i++ {
@@ -232,17 +239,17 @@ func (fl *FileLines) applyPatch(patchLine PatchLine) error {
 		if patchLine.Overwrite {
 			// replace lines in place
 			x := 0
-			for i := patchLine.LineFrom - 1; i < patchLine.LineFrom+len(patchLine.Content)-1; i++ {
+			for i := patchLine.LineFrom - 1; i < patchLine.LineFrom+len(content)-1; i++ {
 				if i >= len(*fl) {
-					*fl = append(*fl, patchLine.Content[x])
+					*fl = append(*fl, content[x])
 				} else {
-					(*fl)[i] = patchLine.Content[x]
+					(*fl)[i] = content[x]
 				}
 				x++
 			}
 		} else {
 			// insert lines, shift original below
-			(*fl)[patchLine.LineFrom-1] = strings.Join(patchLine.Content, newLineChar) + newLineChar + (*fl)[patchLine.LineFrom-1]
+			(*fl)[patchLine.LineFrom-1] = strings.Join(content, newLineChar) + newLineChar + (*fl)[patchLine.LineFrom-1]
 		}
 	}
 

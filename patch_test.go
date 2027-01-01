@@ -33,6 +33,45 @@ func TestPatchDir(t *testing.T) {
 	}
 }
 
+func TestPatchLines(t *testing.T) {
+	const original = "one\n\\two\nthree"
+	tests := []struct {
+		name, patch, want string
+	}{
+		{"lines below a removal", "@ - a.txt 1 0 true\none", "\\two\nthree"},
+		{"lines below a removal without collapsing", "@ - a.txt 1 0 false\none", "\n\\two\nthree"},
+		{"addition after a removal", "@ - a.txt 1 0 true\none\n@ + a.txt 3 0 true\nTHREE", "\\two\nTHREE"},
+		{"original line with a backslash", "@ + a.txt 1 0 true\nONE", "ONE\n\\two\nthree"},
+		{"insert before a line with a backslash", "@ + a.txt 2 0 false\nnew", "one\nnew\n\\two\nthree"},
+		{"escapes when overwriting", "@ + a.txt 1 0 true\n\\#\n\\@\n\\\n\\\\", "#\n@\n\n\\"},
+		{"escapes when inserting", "@ + a.txt 1 0 false\n\\#\n\\@\n\\\n\\\\", "#\n@\n\n\\\none\n\\two\nthree"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			inputDir, outputDir := t.TempDir(), t.TempDir()
+			patchFile := filepath.Join(t.TempDir(), "test.gopatch")
+			for path, content := range map[string]string{filepath.Join(inputDir, "a.txt"): original, patchFile: tt.patch} {
+				if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			patchLines, err := gopatch.ReadPatchFile(patchFile)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := gopatch.PatchDir(inputDir, outputDir, patchLines); err != nil {
+				t.Fatal(err)
+			}
+			have, err := os.ReadFile(filepath.Join(outputDir, "a.txt"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			assert.Equal(t, tt.want, string(have))
+		})
+	}
+}
+
 func TestWritePatchFile(t *testing.T) {
 	tempOutputDir := t.TempDir()
 	tempPatchFile := filepath.Join(tempOutputDir, "test.gopatch")
